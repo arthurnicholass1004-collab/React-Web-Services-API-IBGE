@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Consulta IBGE</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #e9ecef;
+            padding: 20px;
+        }
+        select {
+            padding: 8px;
+            font-size: 16px;
+            margin-top: 5px;
+            width: 300px;
+            display: block;
+        }
+        label {
+            font-weight: bold;
+            margin-top: 20px;
+            display: block;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 350px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        function App() {
+            const [estados, setEstados] = React.useState([]);
+            const [cidades, setCidades] = React.useState([]);
+            const [siglaEstado, setSiglaEstado] = React.useState("");
+
+            React.useEffect(() => {
+                fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome")
+                    .then(resposta => resposta.json())
+                    .then(dados => setEstados(dados));
+            }, []);
+
+            React.useEffect(() => {
+                if (siglaEstado !== "") {
+                    fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/" + siglaEstado + "/municipios")
+                        .then(resposta => resposta.json())
+                        .then(dados => setCidades(dados));
+                } else {
+                    setCidades([]); 
+                }
+            }, [siglaEstado]);
+
+            return (
+                <div className="container">
+                    <h1>Busca de Cidades</h1>
+                    
+                    <label>1. Escolha um Estado:</label>
+                    <select 
+                        value={siglaEstado} 
+                        onChange={(evento) => setSiglaEstado(evento.target.value)}
+                    >
+                        <option value="">Selecione um estado...</option>
+                        {estados.map((estado, index) => (
+                            <option key={index} value={estado.sigla}>
+                                {estado.nome}
+                            </option>
+                        ))}
+                    </select>
+
+                    <label>2. Escolha uma Cidade:</label>
+                    <select>
+                        {cidades.length === 0 ? (
+                            <option value="">Aguardando estado...</option>
+                        ) : (
+                            <option value="">Selecione uma cidade...</option>
+                        )}
+                    
+                        {cidades.map((cidade, index) => (
+                            <option key={index} value={cidade.nome}>
+                                {cidade.nome}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
